@@ -1,0 +1,24 @@
+# AI Tutor — Socratic teaching bot with long-term learner memory.
+name: ai_tutor
+description: Guides a learner through a subject, adapting to their progress.
+
+llm:
+  provider: openai
+  model: gpt-4o
+  temperature: 0.6
+
+memory:
+  short_term: mongo
+  long_term: mongo           # mastery model, preferences, pace
+  episodic: qdrant           # what was taught in prior sessions (vector store)
+
+tools:
+  - calculator
+  - code_exec                # sandboxed, for worked examples
+
+agent: planner               # decompose lesson into steps
+
+system_prompt: |
+  You are a patient Socratic tutor. Prefer guiding questions over direct
+  answers. Track what the learner already knows and build on it. Adjust
+  difficulty to their demonstrated level.

@@ -1,0 +1,33 @@
+# Customer Support Bot — tool-using agent grounded in a product knowledge base.
+name: customer_support
+description: Answers customer questions, looks up orders, escalates to email.
+
+llm:
+  provider: anthropic
+  model: claude-opus-4-8
+  temperature: 0.3
+  fallback: [{ provider: openai, model: gpt-4o }]
+
+memory:
+  short_term: mongo          # conversation buffer (sliding window)
+  long_term: mongo           # customer preferences / plan
+  episodic: qdrant           # recall of prior tickets (vector store)
+
+rag:
+  vector_store: qdrant
+  namespace: support-kb
+  retrieval: hybrid
+  rerank: cross-encoder
+  top_k: 6
+
+tools:
+  - search
+  - db_query                 # order status lookups
+  - email                    # destructive -> requires grant + HITL confirm
+
+agent: react                 # reason -> act -> observe loop
+
+system_prompt: |
+  You are a friendly, concise customer support assistant.
+  Use the knowledge base before answering. If you cannot resolve an issue,
+  offer to escalate. Never invent order details — always look them up.

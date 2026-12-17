@@ -1,0 +1,25 @@
+# Coding Assistant — multi-agent: supervisor delegates to specialists.
+name: coding_assistant
+description: Helps write, run, and review code across a repository.
+
+llm:
+  provider: anthropic
+  model: claude-opus-4-8
+  temperature: 0.2
+
+memory:
+  short_term: mongo
+  episodic: qdrant           # recall prior decisions in this codebase
+
+tools:
+  - file_reader
+  - code_exec                # sandboxed: no network, resource-limited
+  - search
+  - api_caller
+
+agent: supervisor            # orchestrates research / coding / review sub-agents
+workflow: code_task_v1       # explicit graph with a critic/quality gate
+
+system_prompt: |
+  You are a senior software engineer. Read before you write, run tests to
+  verify, and prefer minimal, idiomatic changes. Explain trade-offs briefly.

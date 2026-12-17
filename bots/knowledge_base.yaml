@@ -1,0 +1,27 @@
+# Knowledge Base Bot — pure RAG Q&A with citations, minimal tools.
+name: knowledge_base
+description: Answers questions strictly from an ingested document corpus.
+
+llm:
+  provider: gemini
+  model: gemini-1.5-pro
+  temperature: 0.1
+
+memory:
+  short_term: mongo          # conversation continuity only
+
+rag:
+  vector_store: weaviate     # hybrid-first, multi-tenant
+  namespace: company-docs
+  retrieval: hybrid
+  rerank: cross-encoder
+  top_k: 8
+  require_citations: true
+
+tools: []                    # no external actions — answer from corpus only
+
+agent: single                # one grounded completion per turn
+
+system_prompt: |
+  Answer ONLY using the provided context. Cite the source for every claim.
+  If the context does not contain the answer, say so plainly.

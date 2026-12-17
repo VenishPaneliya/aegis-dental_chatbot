@@ -1,0 +1,111 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aegis"
+version = "0.1.0"
+description = "Aegis — a modular, extensible AI chatbot framework"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Aegis Maintainers" }]
+# V1 core deps: MongoDB is the single operational store; no Redis/Postgres.
+dependencies = [
+    "pydantic>=2.6",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "httpx>=0.27",
+    "jinja2>=3.1",
+    "pyyaml>=6.0",
+    "motor>=3.4",                 # async MongoDB driver — primary operational DB
+    "python-jose[cryptography]>=3.3",
+    "tenacity>=8.2",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.30"]
+anthropic = ["anthropic>=0.25"]
+gemini = ["google-generativeai>=0.5"]
+ollama = ["ollama>=0.2"]
+# RAG default vector store is Qdrant (see FRAMEWORK_DESIGN.md §5.10 / ADR-009).
+rag = ["qdrant-client>=1.9", "sentence-transformers>=2.7"]
+chroma = ["chromadb>=0.5"]        # lightweight alternative vector store
+mcp = ["mcp>=1.0"]
+
+# ── Deferred extras (not part of the MVP; reintroduced behind existing ports) ──
+# Observability stack — deferred to a later phase (§15).
+observability = [
+    "opentelemetry-sdk>=1.24",
+    "opentelemetry-exporter-otlp>=1.24",
+    "prometheus-client>=0.20",
+]
+# Scale-out backends — PostgreSQL + Redis, deferred to Phase 5 (§11, §15).
+# Installing this extra enables the deferred adapters under framework/storage/_deferred.
+scale = [
+    "redis>=5.0",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "asyncpg>=0.29",
+]
+
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "testcontainers>=4.4",
+    "ruff>=0.4",
+    "mypy>=1.10",
+    "import-linter>=2.0",
+    "locust>=2.27",
+]
+
+# ── Extension entry-point groups ─────────────────────────────────────────────
+# Third parties drop a package declaring any of these groups; Aegis discovers
+# and registers them at startup, validating each against its port contract.
+[project.entry-points."aegis.llm_providers"]
+openai = "framework.llms.providers.openai:OpenAIProvider"
+anthropic = "framework.llms.providers.anthropic:AnthropicProvider"
+gemini = "framework.llms.providers.gemini:GeminiProvider"
+ollama = "framework.llms.providers.ollama:OllamaProvider"
+
+[project.entry-points."aegis.tools"]
+calculator = "framework.tools.builtin.calculator:CalculatorTool"
+
+# V1 default operational store is MongoDB. Redis is a deferred extension
+# (install the `scale` extra + register `aegis.memory_stores.redis` later).
+[project.entry-points."aegis.memory_stores"]
+mongo = "framework.memory.short_term.mongo_store:MongoMemoryStore"
+
+# Qdrant is the default vector store; ChromaDB is a first-class alternative.
+[project.entry-points."aegis.vector_stores"]
+qdrant = "framework.rag.stores.qdrant:QdrantStore"
+chroma = "framework.rag.stores.chroma:ChromaStore"
+
+# MongoDB-backed repositories for all operational aggregates.
+[project.entry-points."aegis.repositories"]
+mongo = "framework.storage.mongo.repository:MongoRepository"
+
+[project.entry-points."aegis.agents"]
+single = "framework.agents.single:SingleAgent"
+react = "framework.agents.react:ReactAgent"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "framework"
+
+[[tool.importlinter.contracts]]
+name = "core has no upward dependencies"
+type = "forbidden"
+source_modules = ["framework.core"]
+forbidden_modules = [
+    "framework.llms", "framework.agents", "framework.memory",
+    "framework.tools", "framework.rag", "framework.workflows",
+    "framework.mcp", "framework.api", "framework.events",
+]
